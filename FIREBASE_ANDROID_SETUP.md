@@ -2,13 +2,17 @@
 
 Repository: `aviradiya/Bookmyfarm`  
 Flutter app name: `BookMyFarm`  
+Firebase project ID: `bookmyfarm-9c4f5`  
 Android application ID: `com.bookmyfarm.app`
 
 ## Current repository state
 
-The Dart application files for Part 1 and Part 2 are present. The repository still needs the generated Android platform folder and Firebase-generated configuration before it can be built or run on an Android device.
+The Dart application files for Parts 1 and 2 are present. Firebase Android configuration has now been added at:
 
-Do not create a hand-written `lib/firebase_options.dart` with fake API keys or project IDs. It must be generated for the real Firebase project.
+- `android/app/google-services.json`
+- `lib/firebase_options.dart`
+
+The Android Gradle/platform scaffold is still missing. It must be generated with a Flutter SDK before the app can build.
 
 ## 1. Generate the Android platform scaffold
 
@@ -24,33 +28,33 @@ Confirm that `android/app/build.gradle` (or `android/app/build.gradle.kts`) sets
 applicationId "com.bookmyfarm.app"
 ```
 
-If the generated file uses Kotlin DSL, the equivalent is:
+If the generated file uses Kotlin DSL, use:
 
 ```kotlin
 applicationId = "com.bookmyfarm.app"
 ```
 
-Do not change the application ID after registering the Android app in Firebase.
+Do not change the application ID after registering the Android app in Firebase. Keep the existing `android/app/google-services.json` file in place after generating the scaffold.
 
-## 2. Register the Android app in Firebase
+## 2. Firebase configuration already added
 
-1. Open https://console.firebase.google.com/
-2. Create or open the BookMyFarm Firebase project.
-3. Add an Android app with package name `com.bookmyfarm.app`.
-4. Download the generated `google-services.json` and put it at `android/app/google-services.json`.
-5. In Firebase Authentication, enable **Google** and **Phone** sign-in providers.
-6. Create a Cloud Firestore database.
+The configuration is for Firebase project `bookmyfarm-9c4f5` and Android package `com.bookmyfarm.app`. The JSON was reduced to the matching lowercase package entry; an unrelated duplicate entry with uppercase `Com` was excluded.
 
-## 3. Generate FlutterFire options
-
-Install and run FlutterFire CLI:
+If the Firebase Android app is re-registered or its configuration changes, download a fresh `google-services.json` and regenerate Flutter options with:
 
 ```bash
 dart pub global activate flutterfire_cli
-flutterfire configure --project YOUR_FIREBASE_PROJECT_ID --platforms android
+flutterfire configure --project bookmyfarm-9c4f5 --platforms android
 ```
 
-This generates `lib/firebase_options.dart`. Keep this generated file in your local working copy and provide it to the build environment through a secure method if you later use CI. Never paste service-account private keys or other secrets into source control.
+## 3. Firebase Console settings
+
+1. Open https://console.firebase.google.com/project/bookmyfarm-9c4f5
+2. In Authentication, enable **Phone** and **Google** sign-in providers.
+3. Create a Cloud Firestore database.
+4. For Google sign-in, register the Android SHA-1/SHA-256 fingerprints after the Android project has been generated.
+
+Phone sign-in is enabled in the Firebase project, but the Firebase console currently warns that new projects have a limited SMS quota (10/day). This quota may require billing verification/upgrade to increase.
 
 ## 4. Resolve dependencies and verify
 
@@ -65,5 +69,5 @@ flutter run
 
 - Do not add permissive Firestore rules such as allowing all reads and writes.
 - A user must never be able to change their own `role` to `admin`.
-- The production Firestore rules will be added in Part 4 and must validate ownership and admin privileges.
-- The Google sign-in provider also needs the correct Android SHA-1/SHA-256 fingerprints registered in Firebase for release builds.
+- Production Firestore rules will be added in Part 4 and must validate ownership and admin privileges.
+- Firebase client configuration is included for the registered Android app. Never commit service-account private keys or other server credentials.
