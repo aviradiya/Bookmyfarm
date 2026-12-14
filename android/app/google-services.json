@@ -1,0 +1,28 @@
+{
+  "project_info": {
+    "project_number": "679906557666",
+    "project_id": "bookmyfarm-9c4f5",
+    "storage_bucket": "bookmyfarm-9c4f5.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:679906557666:android:4fc36cf3d9f6ac4bc6e8bb",
+        "android_client_info": {
+          "package_name": "com.bookmyfarm.app"
+        }
+      },
+      "api_key": [
+        {
+          "current_key": "AIzaSyB_RDSyuL2mZq1OtZW5kAtNuDn28hy-ePY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
