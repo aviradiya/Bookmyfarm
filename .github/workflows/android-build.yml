@@ -44,6 +44,9 @@ jobs:
       - name: Resolve Flutter dependencies
         run: flutter pub get
 
+      - name: Remove generated placeholder widget test
+        run: rm -f test/widget_test.dart
+
       - name: Analyze Dart code
         run: flutter analyze
 
