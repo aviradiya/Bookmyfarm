@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'constants/app_colors.dart';
 import 'models/user_model.dart';
 import 'screens/auth/login_screen.dart';
+import 'screens/customer/customer_home_screen.dart';
 import 'services/auth_service.dart';
 import 'firebase_options.dart';
 
@@ -74,6 +75,7 @@ class AuthGate extends StatelessWidget {
                 onAction: AuthService.instance.signOut,
               );
             }
+            if (profile.role == 'customer') return const CustomerHomeScreen();
             return RoleLandingScreen(role: profile.role);
           },
         );
