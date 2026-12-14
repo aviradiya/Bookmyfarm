@@ -1,0 +1,66 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function userRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    function isAdmin() {
+      return signedIn() && userRole() == 'admin';
+    }
+
+    function isOwner() {
+      return signedIn() && userRole() == 'owner';
+    }
+
+    match /users/{userId} {
+      allow read: if signedIn() && (request.auth.uid == userId || isAdmin());
+      allow create: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.role == 'customer';
+      allow update: if signedIn() && (
+        isAdmin()
+        || (request.auth.uid == userId
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['name', 'email', 'phone', 'photoUrl', 'updatedAt']))
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /farms/{farmId} {
+      allow read: if isAdmin()
+        || (signedIn() && isOwner() && resource.data.ownerId == request.auth.uid)
+        || (resource.data.isApproved == true
+          && resource.data.subscriptionEndDate is timestamp
+          && resource.data.subscriptionEndDate > request.time);
+
+      allow create: if signedIn()
+        && isOwner()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.isApproved == false
+        && request.resource.data.subscriptionEndDate == null;
+
+      allow update: if isAdmin()
+        || (signedIn()
+          && isOwner()
+          && resource.data.ownerId == request.auth.uid
+          && request.resource.data.ownerId == resource.data.ownerId
+          && request.resource.data.isApproved == resource.data.isApproved
+          && request.resource.data.subscriptionEndDate == resource.data.subscriptionEndDate
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly([
+              'farmName', 'description', 'area', 'address', 'ownerName',
+              'ownerPhone', 'whatsappNumber', 'photos', 'guestCapacity',
+              'acRooms', 'parkingCapacity', 'outsideCateringAllowed',
+              'googleMapsLink', 'youtubeVideoLink', 'bookedDates'
+            ]));
+      allow delete: if isAdmin()
+        || (signedIn() && isOwner() && resource.data.ownerId == request.auth.uid);
+    }
+  }
+}
