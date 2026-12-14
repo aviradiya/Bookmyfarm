@@ -6,6 +6,8 @@ import 'constants/app_colors.dart';
 import 'models/user_model.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/customer/customer_home_screen.dart';
+import 'screens/owner/owner_dashboard_screen.dart';
+import 'screens/admin/super_admin_screen.dart';
 import 'services/auth_service.dart';
 import 'firebase_options.dart';
 
@@ -76,6 +78,8 @@ class AuthGate extends StatelessWidget {
               );
             }
             if (profile.role == 'customer') return const CustomerHomeScreen();
+            if (profile.role == 'owner') return OwnerDashboardScreen(ownerId: profile.uid);
+            if (profile.role == 'admin') return const SuperAdminScreen();
             return RoleLandingScreen(role: profile.role);
           },
         );
