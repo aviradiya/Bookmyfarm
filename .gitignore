@@ -7,7 +7,6 @@ build/
 .flutter-plugins
 .flutter-plugins-dependencies
 .metadata
-.flutter-��
 *.iml
 
 # Android / Gradle
@@ -18,11 +17,6 @@ build/
 **/*.jks
 android/.gradle/
 android/app/build/
-
-# Firebase secrets and local configuration
-android/app/google-services.json
-ios/Runner/GoogleService-Info.plist
-lib/firebase_options.dart
 
 # IDE
 .idea/
