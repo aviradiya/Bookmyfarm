@@ -45,11 +45,9 @@ class FarmModel {
   final DateTime? subscriptionEndDate;
   final DateTime? createdAt;
 
-  bool get hasActiveSubscription =>
-      subscriptionEndDate != null &&
-      subscriptionEndDate!.isAfter(DateTime.now());
+  bool get hasActiveSubscription => true;
 
-  bool get visibleToCustomers => isApproved && hasActiveSubscription;
+  bool get visibleToCustomers => isApproved;
 
   bool isDateBooked(DateTime date) => bookedDates.contains(dateKey(date));
 
