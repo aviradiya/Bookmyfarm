@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 
 const maroon = Color(0xFF800020);
 const gold = Color(0xFFD4AF37);
+String normalizeOwnerPhone(String raw) { final digits = raw.replaceAll(RegExp('[^0-9]'), ''); if (digits.length == 10) return '+91$digits'; if (digits.length == 12 && digits.startsWith('91')) return '+$digits'; if (raw.trim().startsWith('+') && digits.length >= 10) return '+$digits'; return raw.trim(); }
+
 const options = FirebaseOptions(apiKey: 'AIzaSyB_RDSyuL2mZq1OtZW5kAtNuDn28hy-ePY', appId: '1:679906557666:android:4fc36cf3d9f6ac4bc6e8bb', messagingSenderId: '679906557666', projectId: 'bookmyfarm-9c4f5', storageBucket: 'bookmyfarm-9c4f5.firebasestorage.app');
 
 Future<void> main() async {
@@ -248,15 +250,21 @@ Future<void> farmDialog(BuildContext context, {QueryDocumentSnapshot<Map<String,
         }
         final p = <String, dynamic>{
           for (final e in ctrls.entries) e.key: e.value.text.trim(),
+          'ownerPhone': normalizeOwnerPhone(ctrls['ownerPhone']!.text),
           'rent': num.tryParse(ctrls['rent']!.text.trim()) ?? ctrls['rent']!.text.trim(),
           'guestCapacity': int.tryParse(ctrls['guestCapacity']!.text.trim()) ?? 0,
           'outsideCateringAllowed': catering, 'isApproved': approved, 'updatedAt': FieldValue.serverTimestamp(),
         };
         try {
-          if (doc == null) {
-            p.addAll({'ownerId':'', 'photos':<String>[], 'acRooms':0, 'parkingCapacity':0, 'bookedDates':<String>[], 'createdAt':FieldValue.serverTimestamp()});
-            await FirebaseFirestore.instance.collection('farms').add(p);
-          } else { await doc.reference.update(p); }
+          final db = FirebaseFirestore.instance;
+          final batch = db.batch();
+          final farmRef = doc?.reference ?? db.collection('farms').doc();
+          if (doc == null) { p.addAll({'ownerId':'', 'photos':<String>[], 'acRooms':0, 'parkingCapacity':0, 'bookedDates':<String>[], 'createdAt':FieldValue.serverTimestamp()}); }
+          batch.set(farmRef, p, SetOptions(merge: true));
+          final normalizedPhone = normalizeOwnerPhone(ctrls['ownerPhone']!.text);
+          final ownerDigits = normalizedPhone.replaceAll(RegExp('[^0-9]'), '');
+          if (ownerDigits.length >= 10) { final ownerRef = db.collection('users').doc('owner_$ownerDigits'); batch.set(ownerRef, {'phone': normalizedPhone, 'role': 'farm_owner', 'updatedAt': FieldValue.serverTimestamp(), if (doc == null) 'createdAt': FieldValue.serverTimestamp()}, SetOptions(merge: true)); }
+          await batch.commit();
           if (dc.mounted) Navigator.pop(dc);
         } catch (e) {
           if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Save failed: $e')));
