@@ -262,7 +262,15 @@ Future<void> farmDialog(BuildContext context, {QueryDocumentSnapshot<Map<String,
           if (doc == null) { p.addAll({'ownerId':'', 'photos':<String>[], 'acRooms':0, 'parkingCapacity':0, 'bookedDates':<String>[], 'createdAt':FieldValue.serverTimestamp()}); }
           batch.set(farmRef, p, SetOptions(merge: true));
           final normalizedPhone = normalizeOwnerPhone(ctrls['ownerPhone']!.text);
-          if (RegExp(r'^\\+91[0-9]{10}
+          if (normalizedPhone.startsWith('+91') && normalizedPhone.length == 13) {
+            final ownerRef = db.collection('users').doc('owner_$normalizedPhone');
+            batch.set(ownerRef, {
+              'phone': normalizedPhone,
+              'role': 'farm_owner',
+              'updatedAt': FieldValue.serverTimestamp(),
+              if (doc == null) 'createdAt': FieldValue.serverTimestamp(),
+            }, SetOptions(merge: true));
+          }
           await batch.commit();
           if (dc.mounted) Navigator.pop(dc);
         } catch (e) {
