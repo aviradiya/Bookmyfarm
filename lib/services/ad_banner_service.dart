@@ -10,6 +10,7 @@ class AdBannerService {
     return _db.collection('ad_banners')
         .where('position', isEqualTo: position)
         .where('isActive', isEqualTo: true)
+        .where('expiryDate', isGreaterThan: Timestamp.now())
         .snapshots()
         .map((snapshot) => snapshot.docs
             .map((doc) => AdBannerModel.fromMap(doc.id, doc.data()))
