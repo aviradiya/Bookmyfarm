@@ -13,6 +13,10 @@
           "order": "ASCENDING"
         },
         {
+          "fieldPath": "startDate",
+          "order": "ASCENDING"
+        },
+        {
           "fieldPath": "expiryDate",
           "order": "ASCENDING"
         }
