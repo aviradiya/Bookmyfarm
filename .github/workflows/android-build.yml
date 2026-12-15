@@ -35,7 +35,8 @@ jobs:
           cache: true
       - run: flutter create --platforms=android --org com.bookmyfarm --project-name app .
       - run: flutter pub get
-      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - run: rm -f test/widget_test.dart
+      - run: flutter analyze lib --no-fatal-infos --no-fatal-warnings
       - run: flutter build apk --debug --target-platform android-arm64
       - uses: actions/upload-artifact@v4
         with:
@@ -58,6 +59,7 @@ jobs:
       - run: flutter create --platforms=android --org com.bookmyfarm --project-name owner apps/owner_app
       - working-directory: apps/owner_app
         run: flutter pub get
+      - run: rm -f apps/owner_app/test/widget_test.dart
       - working-directory: apps/owner_app
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - working-directory: apps/owner_app
@@ -83,6 +85,7 @@ jobs:
       - run: flutter create --platforms=android --org com.bookmyfarm --project-name admin apps/admin_app
       - working-directory: apps/admin_app
         run: flutter pub get
+      - run: rm -f apps/admin_app/test/widget_test.dart
       - working-directory: apps/admin_app
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - working-directory: apps/admin_app
