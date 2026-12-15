@@ -41,17 +41,37 @@ class _OwnerAccessGateState extends State<OwnerAccessGate> {
     final digits = raw.replaceAll(RegExp('[^0-9]'), '');
     final national = digits.length >= 10 ? digits.substring(digits.length - 10) : digits;
     final intl = national.length == 10 ? '+91$national' : raw;
-    final userRef = FirebaseFirestore.instance.collection('users').doc(user.uid);
+    if (national.length != 10) return false;
+    final db = FirebaseFirestore.instance;
+    final userRef = db.collection('users').doc(user.uid);
     final userDoc = await userRef.get();
     final userData = userDoc.data();
     if (userData?['role'] == 'farm_owner') {
       await userRef.set({'uid': user.uid, 'phone': intl, 'role': 'farm_owner', 'updatedAt': FieldValue.serverTimestamp()}, SetOptions(merge: true));
       return true;
     }
-    if (national.length != 10) return false;
-    final matches = await FirebaseFirestore.instance.collection('farms').where('ownerPhone', whereIn: [intl, national]).limit(1).get();
+
+    // Super Admin creates this phone-keyed activation record. The client
+    // cannot grant itself owner access without this trusted record.
+    final activation = await db.collection('users').doc('owner_$intl').get();
+    if (!activation.exists
+        || activation.data()?['role'] != 'farm_owner'
+        || activation.data()?['phone'] != intl) {
+      return false;
+    }
+
+    // Farm ownership and Firestore rules use one canonical +91 phone format.
+    final matches = await db.collection('farms')
+        .where('ownerPhone', isEqualTo: intl).limit(1).get();
     if (matches.docs.isEmpty) return false;
-    await userRef.set({'uid': user.uid, 'phone': intl, 'role': 'farm_owner', 'updatedAt': FieldValue.serverTimestamp(), if (!userDoc.exists) 'createdAt': FieldValue.serverTimestamp()}, SetOptions(merge: true));
+
+    await userRef.set({
+      'uid': user.uid,
+      'phone': intl,
+      'role': 'farm_owner',
+      'updatedAt': FieldValue.serverTimestamp(),
+      if (!userDoc.exists) 'createdAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
     return true;
   }
   @override Widget build(BuildContext context) => FutureBuilder<bool>(
@@ -102,7 +122,7 @@ class OwnerHome extends StatefulWidget{const OwnerHome({super.key,required this.
 class _OwnerHomeState extends State<OwnerHome>{
   final db=FirebaseFirestore.instance;
   late final Stream<QuerySnapshot<Map<String,dynamic>>> _farmsStream;
-  @override void initState() { super.initState(); final digits=widget.phone.replaceAll(RegExp('[^0-9]'),''); final national=digits.length>=10?digits.substring(digits.length-10):digits; final intl=national.length==10?'+91$national':widget.phone; _farmsStream=db.collection('farms').where('ownerPhone',whereIn:[intl,national]).snapshots(); }
+  @override void initState() { super.initState(); final digits=widget.phone.replaceAll(RegExp('[^0-9]'),''); final national=digits.length>=10?digits.substring(digits.length-10):digits; final intl=national.length==10?'+91$national':widget.phone; _farmsStream=db.collection('farms').where('ownerPhone',isEqualTo:intl).snapshots(); }
 Future<void> edit(String id,Map<String,dynamic> data)async{final rent=TextEditingController(text:'${data['rent']??''}');final amenities=TextEditingController(text:(data['amenities'] as List? ?? []).join(', '));await showDialog(context:context,builder:(c)=>AlertDialog(title:const Text('Update farm details'),content:Column(mainAxisSize:MainAxisSize.min,children:[TextField(controller:rent,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Rent')),TextField(controller:amenities,decoration:const InputDecoration(labelText:'Amenities (comma separated)'))]),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Cancel')),ElevatedButton(onPressed:()async{await db.collection('farms').doc(id).update({'rent':num.tryParse(rent.text)??rent.text,'amenities':amenities.text.split(',').map((x)=>x.trim()).where((x)=>x.isNotEmpty).toList()});if(c.mounted)Navigator.pop(c);},child:const Text('Save'))]));}
 Future<void> photo(String id)async{final x=await ImagePicker().pickImage(source:ImageSource.gallery,imageQuality:80);if(x==null)return;final ref=FirebaseStorage.instance.ref('farm_photos/${widget.phone}/$id/${DateTime.now().millisecondsSinceEpoch}.jpg');await ref.putData(await x.readAsBytes());final url=await ref.getDownloadURL();await db.collection('farms').doc(id).update({'photos':FieldValue.arrayUnion([url])});}
 @override Widget build(BuildContext c)=>Scaffold(appBar:AppBar(title:const Text('My Farms'),actions:[IconButton(onPressed:()=>FirebaseAuth.instance.signOut(),icon:const Icon(Icons.logout))]),body:StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream:_farmsStream,builder:(c,s){if(s.hasError)return Center(child:Text('Could not load farms: ${s.error}'));if(!s.hasData)return const Center(child:CircularProgressIndicator());if(s.data!.docs.isEmpty)return const Center(child:Text('No farm is linked to this phone number yet.'));return ListView(children:s.data!.docs.map((doc){final d=doc.data();final booked=List<String>.from(d['bookedDates']??[]);return Card(margin:const EdgeInsets.all(12),child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(d['farmName']??'Farm',style:Theme.of(c).textTheme.titleLarge),Text('${d['area']??''} • ${d['address']??''}'),Text('Rent: ${d['rent']??'—'}'),Wrap(spacing:8,children:[TextButton.icon(onPressed:()=>edit(doc.id,d),icon:const Icon(Icons.edit),label:const Text('Edit rent & amenities')),TextButton.icon(onPressed:()=>photo(doc.id),icon:const Icon(Icons.photo),label:const Text('Add photo'))]),const Text('Booked / Available calendar'),TableCalendar(firstDay:DateTime(2020),lastDay:DateTime(2035),focusedDay:DateTime.now(),selectedDayPredicate:(day)=>booked.contains('${day.year.toString().padLeft(4,'0')}-${day.month.toString().padLeft(2,'0')}-${day.day.toString().padLeft(2,'0')}'),onDaySelected:(day,_)async{final key='${day.year.toString().padLeft(4,'0')}-${day.month.toString().padLeft(2,'0')}-${day.day.toString().padLeft(2,'0')}';await db.collection('farms').doc(doc.id).update({'bookedDates':booked.contains(key)?FieldValue.arrayRemove([key]):FieldValue.arrayUnion([key])});},calendarStyle:const CalendarStyle(selectedDecoration:BoxDecoration(color:maroon,shape:BoxShape.circle),todayDecoration:BoxDecoration(color:gold,shape:BoxShape.circle))) ])));}).toList());}));}
