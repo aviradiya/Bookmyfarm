@@ -1,15 +1,19 @@
 {
   "indexes": [
     {
-      "collectionGroup": "farms",
+      "collectionGroup": "ad_banners",
       "queryScope": "COLLECTION",
       "fields": [
         {
-          "fieldPath": "isApproved",
+          "fieldPath": "position",
           "order": "ASCENDING"
         },
         {
-          "fieldPath": "subscriptionEndDate",
+          "fieldPath": "isActive",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "expiryDate",
           "order": "ASCENDING"
         }
       ]
