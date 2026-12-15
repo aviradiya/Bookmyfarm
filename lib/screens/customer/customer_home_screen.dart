@@ -47,6 +47,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 const Text('Wedding farms and party plots across Surat'),
                 const SizedBox(height: 14),
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   value: _selectedArea,
                   decoration: const InputDecoration(
                     labelText: 'Choose area',
@@ -55,7 +56,11 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   items: areas
                       .map((area) => DropdownMenuItem(
                             value: area,
-                            child: Text(area),
+                            child: Text(
+                              area,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ))
                       .toList(),
                   onChanged: (value) {
@@ -89,9 +94,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 if (farms.isEmpty) {
                   return const _StateMessage(
                     icon: Icons.search_off,
-                    title: 'No farms available yet',
+                    title: 'No farms available in this area yet',
                     message:
-                        'Approved farms with an active subscription will appear here.',
+                        'We are adding venues in this area. Please check again soon or choose another Surat area.',
                   );
                 }
                 return ListView.separated(
