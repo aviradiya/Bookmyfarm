@@ -10,7 +10,69 @@ service cloud.firestore {
         && profile().role == 'super_admin'
         && request.auth.token.phone_number.matches('.*9723038427$');
     }
-    function isFarmOwner() {
+    function isBootstrapAdmin() {\n      return signedIn() && request.auth.token.phone_number.matches('.*9723038427
+      return signedIn()
+        && profile().role == 'farm_owner'
+        && request.auth.token.phone_number != null;
+    }
+    function currentPhone() { return request.auth.token.phone_number; }
+
+    match /users/{userId} {
+      allow read: if signedIn() && (request.auth.uid == userId || isSuperAdmin());
+      allow create: if signedIn() && request.auth.uid == userId
+        && request.resource.data.role == 'customer';
+      allow update: if isSuperAdmin()
+        || (signedIn() && request.auth.uid == userId
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['name', 'email', 'phone', 'photoUrl', 'updatedAt']));
+      allow delete: if isSuperAdmin();
+    }
+
+    match /farms/{farmId} {
+      allow read: if isSuperAdmin()
+        || (isFarmOwner() && resource.data.ownerPhone == currentPhone())
+        || resource.data.isApproved == true;
+
+      allow create: if isFarmOwner()
+        && request.resource.data.ownerPhone == currentPhone()
+        && request.resource.data.isApproved == false;
+
+      allow update: if isSuperAdmin()
+        || (isFarmOwner()
+          && resource.data.ownerPhone == currentPhone()
+          && request.resource.data.ownerPhone == currentPhone()
+          && request.resource.data.isApproved == resource.data.isApproved
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly([
+              'farmName', 'description', 'area', 'address', 'ownerName',
+              'ownerPhone', 'whatsappNumber', 'photos', 'rent',
+              'guestCapacity', 'acRooms', 'parkingCapacity',
+              'outsideCateringAllowed', 'amenities', 'googleMapsLink',
+              'youtubeVideoLink', 'bookedDates', 'updatedAt'
+            ]));
+      allow delete: if isSuperAdmin()
+        || (isFarmOwner() && resource.data.ownerPhone == currentPhone());
+    }
+
+    match /ad_banners/{bannerId} {
+      allow read: if isSuperAdmin() || (
+        resource.data.isActive == true
+        && resource.data.startDate is timestamp
+        && resource.data.startDate <= request.time
+        && resource.data.expiryDate is timestamp
+        && resource.data.expiryDate > request.time
+      );
+      allow create, delete: if isSuperAdmin();
+      allow update: if isSuperAdmin()
+        || (signedIn()
+          && resource.data.isActive == true
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['clickCount', 'lastClickedAt'])
+          && request.resource.data.clickCount == resource.data.clickCount + 1);
+    }
+  }
+});\n    }\n    function isFarmOwner() {
       return signedIn()
         && profile().role == 'farm_owner'
         && request.auth.token.phone_number != null;
