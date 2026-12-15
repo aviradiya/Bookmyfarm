@@ -8,6 +8,8 @@ on:
       - .github/workflows/android-build.yml
       - lib/**
       - firestore.rules
+      - firestore.indexes.json
+      - android/app/src/main/AndroidManifest.xml
       - pubspec.yaml
   workflow_dispatch:
 
