@@ -11,5 +11,8 @@ class SuratAreas {
     'Kamrej',
     'Katargam',
     'Hazira Road',
+    'Anthem Circle',
+    'Pasodra Road',
+    'Gurukul Road',
   ];
 }
