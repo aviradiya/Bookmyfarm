@@ -78,8 +78,12 @@ class AuthGate extends StatelessWidget {
               );
             }
             if (profile.role == 'customer') return const CustomerHomeScreen();
-            if (profile.role == 'owner') return OwnerDashboardScreen(ownerId: profile.uid);
-            if (profile.role == 'admin') return const SuperAdminScreen();
+            if (profile.role == 'owner' || profile.role == 'farm_owner') {
+              return OwnerDashboardScreen(ownerId: profile.uid);
+            }
+            if (profile.role == 'admin' || profile.role == 'super_admin') {
+              return const SuperAdminScreen();
+            }
             return RoleLandingScreen(role: profile.role);
           },
         );
