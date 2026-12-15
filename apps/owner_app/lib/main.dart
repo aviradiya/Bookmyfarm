@@ -43,16 +43,7 @@ class _OwnerAccessGateState extends State<OwnerAccessGate> {
     final intl = national.length == 10 ? '+91$national' : raw;
     if (national.length != 10) return false;
     final db = FirebaseFirestore.instance;
-    final userRef = db.collection('users').doc(user.uid);
-    final userDoc = await userRef.get();
-    final userData = userDoc.data();
-    if (userData?['role'] == 'farm_owner') {
-      await userRef.set({'uid': user.uid, 'phone': intl, 'role': 'farm_owner', 'updatedAt': FieldValue.serverTimestamp()}, SetOptions(merge: true));
-      return true;
-    }
-
-    // Super Admin creates this phone-keyed activation record. The client
-    // cannot grant itself owner access without this trusted record.
+    final db = FirebaseFirestore.instance;
     final activation = await db.collection('users').doc('owner_$intl').get();
     if (!activation.exists
         || activation.data()?['role'] != 'farm_owner'
@@ -60,11 +51,21 @@ class _OwnerAccessGateState extends State<OwnerAccessGate> {
       return false;
     }
 
-    // Farm ownership and Firestore rules use one canonical +91 phone format.
-    final matches = await db.collection('farms')
-        .where('ownerPhone', isEqualTo: intl).limit(1).get();
-    if (matches.docs.isEmpty) return false;
+    final userRef = db.collection('users').doc(user.uid);
+    final userDoc = await userRef.get();
+    final userData = userDoc.data();
+    if (userData?['role'] == 'farm_owner') {
+      await userRef.set({
+        'uid': user.uid,
+        'phone': intl,
+        'role': 'farm_owner',
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+      return true;
+    }
 
+    // The trusted phone-keyed activation record is written by Super Admin.
+    // It authorizes this signed-in phone to promote its own UID profile.
     await userRef.set({
       'uid': user.uid,
       'phone': intl,
