@@ -82,6 +82,13 @@ service cloud.firestore {
         || (
           signedIn()
           && request.auth.uid == userId
+          && isBootstrapAdmin()
+          && resource.data.role == 'customer'
+          && request.resource.data.role == 'super_admin'
+        )
+        || (
+          signedIn()
+          && request.auth.uid == userId
           && resource.data.role == 'customer'
           && request.resource.data.role == 'farm_owner'
           && hasOwnerActivation()
