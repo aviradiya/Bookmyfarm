@@ -1,42 +1,45 @@
-# BookMyFarm
+# BookMyFarm Customer App
 
-Wedding farm and party plot discovery and booking app for Surat, Gujarat.
+Customer discovery app for Surat wedding farms and party plots.
 
-## Implemented
+## Business model
+- Farm listings are free. Customers do not pay a subscription or booking commission in this app.
+- Farms are visible when `isApproved == true`; no subscription expiry is checked.
+- Local showroom and wedding-vendor advertising is served from Firestore `ad_banners`.
+- Google Mobile Ads is configured with Google's official Android test application and banner unit IDs. Replace these with production IDs only after the AdMob app is approved and configured.
 
-- Royal Maroon, Royal Gold and Ivory theme
-- Firebase Phone / Google authentication with role-based routing
-- Customer farm discovery filtered by Surat area
-- Farm detail page with photos, capacity, facilities, maps, video, call and WhatsApp links
-- Owner farm profile submission and booked-date calendar
-- Admin farm approval and one-year subscription activation / renewal
-- Firestore Security Rules in `firestore.rules`
+## Customer app
+- Android package: `com.bookmyfarm.app`
+- Firebase project: `bookmyfarm-9c4f5`
+- Shared Surat areas: Vesu, Dumas Road, Pal - Adajan, Gaurav Path, Mota Varachha, Sarthana - Jakatnala, Kamrej, Katargam, Hazira Road, Anthem Circle, Pasodra Road, Gurukul Road.
+- Farm detail includes photos, capacity, amenities, Google Maps, read-only booked dates, Call and WhatsApp inquiry.
+- Top custom ads use `ad_banners.position == 'top'`.
+- In-feed custom ads use `ad_banners.position == 'in_feed'` and are inserted after each four farm cards.
+- Ad clicks increment `clickCount` and record `lastClickedAt`.
 
-## Roles and initial setup
+## Firestore data contracts
 
-New sign-ins are assigned the `customer` role. Do not allow users to choose or change their own role.
+### farms
+Customer-visible documents must have `isApproved: true`. Owner-managed documents use `ownerPhone` matching the Firebase Auth phone number. Farm records may include `rent`, `amenities`, `photos`, and `bookedDates` (YYYY-MM-DD strings).
 
-To bootstrap the first administrator, sign in once with the intended admin account, then in Firebase Console open Firestore Database → `users` → that user's document (document ID is the Firebase Auth UID) and change `role` to `admin`. This is a one-time trusted administrator setup. The admin can then assign `owner` to verified farm-owner user documents. Never share admin access.
+### ad_banners
+Required fields:
+- `businessName`, `category`, `imageUrl`
+- `position`: `top` or `in_feed`
+- `isActive`, `startDate` (Timestamp), `expiryDate` (Timestamp)
+- Optional `whatsappNumber`, `phone`, `link`
+- `clickCount` integer, initialized to 0
 
-## Firestore setup
+Categories: Jewellery, Saree & Bridal, Ladies Wear, Catering, Decor.
 
-1. Create the Firestore database in the Firebase project.
-2. Publish the rules from `firestore.rules` in Firebase Console → Firestore Database → Rules.
-3. The `users` collection stores user profiles. The `farms` collection stores farm profiles.
-4. Farm owners can create their own unapproved farm records and update profile / booked dates. Only admins can approve farms or set subscription end dates.
-5. Customers can read only approved farms whose subscription is still active.
+## Firebase deployment required
+The repository contains `firestore.rules`, `firestore.indexes.json`, and `storage.rules`, but GitHub commits do not publish Firebase rules or indexes automatically. Publish them in Firebase Console / Firebase CLI for project `bookmyfarm-9c4f5`.
 
-Customer farm listing filters by approval and subscription expiry. Firestore may ask you to create a composite index for the `farms` query; follow the index-creation link shown in the Firebase error if it appears.
+1. Firestore Rules: publish `firestore.rules`.
+2. Firestore Indexes: deploy `firestore.indexes.json`.
+3. Storage Rules: publish `storage.rules`.
 
-## Android build setup still required
+The admin and farm-owner apps are separate Android applications and must use package IDs `com.bookmyfarm.admin` and `com.bookmyfarm.owner`, respectively, while connecting to the same Firebase project. Their separate repository locations / Firebase Android app configuration files are not currently present in this repository. Do not treat the Customer app build as a build of those two apps.
 
-The Firebase Android app config is in `android/app/google-services.json` and `lib/firebase_options.dart`. The Android Gradle/platform scaffold is not yet generated. Generate it with Flutter SDK:
-
-```bash
-flutter create --platforms=android --org com.bookmyfarm --project-name bookmyfarm .
-flutter pub get
-flutter analyze
-flutter run
-```
-
-Configure SHA-1 / SHA-256 in Firebase for Google Sign-In after generating the Android project. APK build and runtime testing have not yet been completed.
+## Android build
+GitHub Actions builds an ARM64 debug APK on changes to customer source, Firebase rules/indexes, or Android configuration.
