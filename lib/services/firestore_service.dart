@@ -11,8 +11,7 @@ class FirestoreService {
   Stream<List<FarmModel>> watchAvailableFarms({String? area}) {
     Query<Map<String, dynamic>> query = _db
         .collection('farms')
-        .where('isApproved', isEqualTo: true)
-        .where('subscriptionEndDate', isGreaterThan: Timestamp.now());
+        .where('isApproved', isEqualTo: true);
 
     return query.snapshots().map((snapshot) {
       final farms = snapshot.docs
