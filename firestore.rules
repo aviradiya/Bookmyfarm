@@ -25,6 +25,18 @@ service cloud.firestore {
         && isBootstrapAdmin();
     }
 
+    function ownerActivationPath() {
+      return /databases/$(database)/documents/users/owner_$(currentPhone());
+    }
+
+    function hasOwnerActivation() {
+      return signedIn()
+        && currentPhone() != null
+        && exists(ownerActivationPath())
+        && get(ownerActivationPath()).data.role == 'farm_owner'
+        && get(ownerActivationPath()).data.phone == currentPhone();
+    }
+
     function isFarmOwner() {
       return signedIn()
         && profile().role == 'farm_owner'
@@ -32,14 +44,31 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
+      // The phone-keyed activation record is readable only by its assigned
+      // phone owner and Super Admin. It is writable only by Super Admin.
       allow read: if signedIn()
-        && (request.auth.uid == userId || isSuperAdmin());
-
-      allow create: if signedIn()
-        && request.auth.uid == userId
         && (
-          request.resource.data.role == 'customer'
-          || (request.resource.data.role == 'super_admin' && isBootstrapAdmin())
+          request.auth.uid == userId
+          || isSuperAdmin()
+          || (currentPhone() != null && userId == 'owner_' + currentPhone())
+        );
+
+      allow create: if (
+          signedIn()
+          && request.auth.uid == userId
+          && (
+            request.resource.data.role == 'customer'
+            || (request.resource.data.role == 'super_admin' && isBootstrapAdmin())
+            || (request.resource.data.role == 'farm_owner' && hasOwnerActivation()
+                && request.resource.data.phone == currentPhone())
+          )
+        )
+        || (
+          isSuperAdmin()
+          && currentPhone() != null
+          && userId == 'owner_' + request.resource.data.phone
+          && request.resource.data.role == 'farm_owner'
+          && request.resource.data.phone.matches('^\\+91[0-9]{10}$')
         );
 
       allow update: if isSuperAdmin()
@@ -48,14 +77,24 @@ service cloud.firestore {
           && request.auth.uid == userId
           && request.resource.data.role == resource.data.role
           && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['name', 'email', 'phone', 'photoUrl', 'updatedAt'])
+            .hasOnly(['name', 'email', 'phone', 'photoUrl', 'updatedAt', 'uid'])
         )
         || (
           signedIn()
           && request.auth.uid == userId
-          && isBootstrapAdmin()
           && resource.data.role == 'customer'
-          && request.resource.data.role == 'super_admin'
+          && request.resource.data.role == 'farm_owner'
+          && hasOwnerActivation()
+          && request.resource.data.phone == currentPhone()
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['role', 'phone', 'updatedAt', 'uid', 'createdAt'])
+        )
+        || (
+          isSuperAdmin()
+          && currentPhone() != null
+          && userId == 'owner_' + request.resource.data.phone
+          && request.resource.data.role == 'farm_owner'
+          && request.resource.data.phone.matches('^\\+91[0-9]{10}$')
         );
 
       allow delete: if isSuperAdmin();
