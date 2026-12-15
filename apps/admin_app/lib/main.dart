@@ -1,48 +1,180 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 
-const maroon=Color(0xFF800020),gold=Color(0xFFD4AF37),ivory=Color(0xFFFAF8F5);
-const firebaseOptions=FirebaseOptions(apiKey:'AIzaSyB_RDSyuL2mZq1OtZW5kAtNuDn28hy-ePY',appId:'1:679906557666:android:4fc36cf3d9f6ac4bc6e8bb',messagingSenderId:'679906557666',projectId:'bookmyfarm-9c4f5',storageBucket:'bookmyfarm-9c4f5.firebasestorage.app');
-Future<void> main()async{WidgetsFlutterBinding.ensureInitialized();await Firebase.initializeApp(options:firebaseOptions);runApp(const AdminApp());}
-class AdminApp extends StatelessWidget{const AdminApp({super.key});@override Widget build(BuildContext c)=>MaterialApp(title:'BookMyFarm Admin',debugShowCheckedModeBanner:false,theme:ThemeData(colorScheme:ColorScheme.fromSeed(seedColor:maroon,primary:maroon,secondary:gold),scaffoldBackgroundColor:ivory,useMaterial3:true),home:const Gate());}
-class Gate extends StatelessWidget{const Gate({super.key});Future<bool> check(User user)async{final phone=user.phoneNumber??'';if(!phone.endsWith('9723038427'))return false;final ref=FirebaseFirestore.instance.collection('users').doc(user.uid);final snap=await ref.get();if(!snap.exists){await ref.set({'uid':user.uid,'phone':phone,'role':'super_admin','createdAt':FieldValue.serverTimestamp()});return true;}if(snap.data()?['role']=='customer'){await ref.update({'role':'super_admin','phone':phone});return true;}return snap.data()?['role']=='super_admin';}@override Widget build(BuildContext c)=>StreamBuilder<User?>(stream:FirebaseAuth.instance.authStateChanges(),builder:(c,s){if(s.data==null)return const Login();return FutureBuilder<bool>(future:check(s.data!),builder:(c,p){if(!p.hasData)return const Scaffold(body:Center(child:CircularProgressIndicator()));if(!p.data!)return const Denied();return const AdminHome();});});}
-class Login extends StatefulWidget{const Login({super.key});@override State<Login> createState()=>_LoginState();}
-class _LoginState extends State<Login>{final p=TextEditingController(),o=TextEditingController();String? id;bool sent=false;Future<void> go()async{await FirebaseAuth.instance.verifyPhoneNumber(phoneNumber:p.text.trim(),verificationCompleted:(c)=>FirebaseAuth.instance.signInWithCredential(c),verificationFailed:(e)=>ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.message??e.code))),codeSent:(v,_)=>setState(()=>{id=v,sent=true}),codeAutoRetrievalTimeout:(v)=>id=v);} @override Widget build(BuildContext c)=>Scaffold(body:Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Text('BookMyFarm Super Admin',style:TextStyle(fontSize:24,color:maroon,fontWeight:FontWeight.bold)),TextField(controller:p,decoration:const InputDecoration(labelText:'Admin phone (+91...)')),if(sent)TextField(controller:o,decoration:const InputDecoration(labelText:'OTP')),ElevatedButton(onPressed:()=>sent?FirebaseAuth.instance.signInWithCredential(PhoneAuthProvider.credential(verificationId:id!,smsCode:o.text.trim())):go(),child:Text(sent?'Verify OTP':'Send OTP'))]))));}
-class Denied extends StatelessWidget{const Denied({super.key});@override Widget build(BuildContext c)=>Scaffold(body:Center(child:Column(mainAxisSize:MainAxisSize.min,children:[const Text('Super Admin access denied.'),TextButton(onPressed:()=>FirebaseAuth.instance.signOut(),child:const Text('Sign out'))])));}
-class AdminHome extends StatelessWidget{const AdminHome({super.key});@override Widget build(BuildContext c)=>DefaultTabController(length:2,child:Scaffold(appBar:AppBar(title:const Text('BookMyFarm Admin'),actions:[IconButton(onPressed:()=>FirebaseAuth.instance.signOut(),icon:const Icon(Icons.logout))],bottom:const TabBar(tabs:[Tab(text:'Farms'),Tab(text:'Ad Banners')])),body:const TabBarView(children:[FarmManager(),BannerManager()])));}
-class FarmManager extends StatefulWidget{const FarmManager({super.key});@override State<FarmManager> createState()=>_FarmManagerState();}
-class _FarmManagerState extends State<FarmManager>{
- final db=FirebaseFirestore.instance;
- Future<void> edit({String? id,Map<String,dynamic>? data})async{
-  final name=TextEditingController(text:data?['farmName']??'');
-  final phone=TextEditingController(text:data?['ownerPhone']??'');
-  final area=TextEditingController(text:data?['area']??'');
-  final address=TextEditingController(text:data?['address']??'');
-  final desc=TextEditingController(text:data?['description']??'');
-  bool approved=data?['isApproved']==true;
-  await showDialog(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,set)=>AlertDialog(title:Text(id==null?'Add farm':'Edit farm'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-   TextField(controller:name,decoration:const InputDecoration(labelText:'Farm name')),
-   TextField(controller:phone,keyboardType:TextInputType.phone,decoration:const InputDecoration(labelText:'Owner phone (+91...)')),
-   TextField(controller:area,decoration:const InputDecoration(labelText:'Surat area')),
-   TextField(controller:address,decoration:const InputDecoration(labelText:'Address')),
-   TextField(controller:desc,decoration:const InputDecoration(labelText:'Description')),
-   SwitchListTile(title:const Text('Approved (free listing)'),value:approved,onChanged:(v)=>set(()=>approved=v)),
-  ])),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancel')),ElevatedButton(onPressed:()async{
-   if(name.text.trim().isEmpty||phone.text.trim().isEmpty)return;
-   final payload={'farmName':name.text.trim(),'ownerPhone':phone.text.trim(),'area':area.text.trim(),'address':address.text.trim(),'description':desc.text.trim(),'isApproved':approved,'ownerId':data?['ownerId']??'','ownerName':data?['ownerName']??'','whatsappNumber':data?['whatsappNumber']??phone.text.trim(),'photos':data?['photos']??[],'guestCapacity':data?['guestCapacity']??0,'acRooms':data?['acRooms']??0,'parkingCapacity':data?['parkingCapacity']??0,'outsideCateringAllowed':data?['outsideCateringAllowed']??false,'amenities':data?['amenities']??[],'bookedDates':data?['bookedDates']??[],'createdAt':data?['createdAt']??FieldValue.serverTimestamp(),'updatedAt':FieldValue.serverTimestamp()};
-   final ref=id==null?db.collection('farms').doc():db.collection('farms').doc(id);
-   await ref.set(payload,SetOptions(merge:true));
-   final users=await db.collection('users').where('phone',isEqualTo:phone.text.trim()).limit(1).get();
-   if(users.docs.isNotEmpty)await users.docs.first.reference.update({'role':'farm_owner'});
-   if(ctx.mounted)Navigator.pop(ctx);
-  },child:const Text('Save farm'))]));}
- @override Widget build(BuildContext c)=>Column(children:[
-  Align(alignment:Alignment.centerRight,child:Padding(padding:const EdgeInsets.all(8),child:ElevatedButton.icon(onPressed:()=>edit(),icon:const Icon(Icons.add),label:const Text('Add farm')))),
-  Expanded(child:StreamBuilder(stream:db.collection('farms').snapshots(),builder:(c,s){if(s.hasError)return Center(child:Text('Farm load failed: ${s.error}'));if(!s.hasData)return const Center(child:CircularProgressIndicator());return ListView(children:s.data!.docs.map((d){final x=d.data();return Card(child:ListTile(title:Text(x['farmName']??'Farm'),subtitle:Text('${x['ownerPhone']??'No owner phone'} • ${x['isApproved']==true?'Approved':'Pending'}'),onTap:()=>edit(id:d.id,data:x),trailing:IconButton(icon:const Icon(Icons.check_circle_outline),onPressed:()=>d.reference.update({'isApproved':true})),));}).toList());}))
- ]);}
-class BannerManager extends StatelessWidget{const BannerManager({super.key});Future<void> create(BuildContext c)async{final name=TextEditingController(),phone=TextEditingController(),link=TextEditingController();String category='Jewellery',position='top';DateTime start=DateTime.now(),expiry=DateTime.now().add(const Duration(days:30));XFile? image;await showDialog(context:c,builder:(ctx)=>StatefulBuilder(builder:(ctx,set)=>AlertDialog(title:const Text('New local advertiser'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[TextField(controller:name,decoration:const InputDecoration(labelText:'Business name')),DropdownButtonFormField(value:category,items:['Jewellery','Saree & Bridal','Ladies Wear','Catering','Decor'].map((x)=>DropdownMenuItem(value:x,child:Text(x))).toList(),onChanged:(x)=>set(()=>category=x!)),DropdownButtonFormField(value:position,items:['top','in_feed'].map((x)=>DropdownMenuItem(value:x,child:Text(x))).toList(),onChanged:(x)=>set(()=>position=x!)),TextField(controller:phone,decoration:const InputDecoration(labelText:'WhatsApp / phone')),TextField(controller:link,decoration:const InputDecoration(labelText:'Website / URL (optional)')),TextButton.icon(onPressed:()async{image=await ImagePicker().pickImage(source:ImageSource.gallery,imageQuality:80);set((){});},icon:const Icon(Icons.image),label:Text(image==null?'Choose banner image':'Image selected')),Text('Start: ${start.toLocal().toString().split(' ')[0]}'),Text('Expiry: ${expiry.toLocal().toString().split(' ')[0]}')])),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancel')),ElevatedButton(onPressed:()async{if(name.text.trim().isEmpty||image==null)return;final doc=FirebaseFirestore.instance.collection('ad_banners').doc();final ref=FirebaseStorage.instance.ref('ad_banners/${doc.id}.jpg');await ref.putData(await image!.readAsBytes());final url=await ref.getDownloadURL();await doc.set({'businessName':name.text.trim(),'category':category,'imageUrl':url,'position':position,'whatsappNumber':phone.text.trim(),'phone':phone.text.trim(),'link':link.text.trim(),'startDate':Timestamp.fromDate(start),'expiryDate':Timestamp.fromDate(expiry),'isActive':true,'clickCount':0,'createdAt':FieldValue.serverTimestamp()});if(ctx.mounted)Navigator.pop(ctx);},child:const Text('Create'))]));}
-@override Widget build(BuildContext c)=>Column(children:[Align(alignment:Alignment.centerRight,child:Padding(padding:const EdgeInsets.all(8),child:ElevatedButton.icon(onPressed:()=>create(c),icon:const Icon(Icons.add),label:const Text('Add banner')))),Expanded(child:StreamBuilder(stream:FirebaseFirestore.instance.collection('ad_banners').orderBy('createdAt',descending:true).snapshots(),builder:(c,s){if(!s.hasData)return const Center(child:CircularProgressIndicator());return ListView(children:s.data!.docs.map((d){final x=d.data();return Card(child:ListTile(title:Text(x['businessName']??'Advertiser'),subtitle:Text('${x['category']??''} • ${x['position']??''} • Clicks: ${x['clickCount']??0}'),leading: x['imageUrl']!=null?Image.network(x['imageUrl'],width:56,fit:BoxFit.cover):const Icon(Icons.campaign),trailing:PopupMenuButton<String>(onSelected:(v)async{if(v=='toggle')await d.reference.update({'isActive':!(x['isActive']==true)});if(v=='delete')await d.reference.delete();},itemBuilder:(_)=>const [PopupMenuItem(value:'toggle',child:Text('Toggle active')),PopupMenuItem(value:'delete',child:Text('Delete'))]));}).toList());}))]);}
+const maroon = Color(0xFF800020);
+const gold = Color(0xFFD4AF37);
+const options = FirebaseOptions(apiKey: 'AIzaSyB_RDSyuL2mZq1OtZW5kAtNuDn28hy-ePY', appId: '1:679906557666:android:4fc36cf3d9f6ac4bc6e8bb', messagingSenderId: '679906557666', projectId: 'bookmyfarm-9c4f5', storageBucket: 'bookmyfarm-9c4f5.firebasestorage.app');
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: options);
+  runApp(const AdminApp());
+}
+
+class AdminApp extends StatelessWidget {
+  const AdminApp({super.key});
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'BookMyFarm Admin',
+    debugShowCheckedModeBanner: false,
+    theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: maroon, primary: maroon, secondary: gold), useMaterial3: true),
+    home: const Gate(),
+  );
+}
+
+class Gate extends StatelessWidget {
+  const Gate({super.key});
+  Future<bool> check(User user) async {
+    final phone = user.phoneNumber ?? '';
+    if (!phone.endsWith('9723038427')) return false;
+    final ref = FirebaseFirestore.instance.collection('users').doc(user.uid);
+    final doc = await ref.get();
+    if (!doc.exists || doc.data()?['role'] == 'customer') {
+      await ref.set({'uid': user.uid, 'phone': phone, 'role': 'super_admin', 'createdAt': FieldValue.serverTimestamp()}, SetOptions(merge: true));
+      return true;
+    }
+    return doc.data()?['role'] == 'super_admin';
+  }
+  @override
+  Widget build(BuildContext context) => StreamBuilder<User?>(
+    stream: FirebaseAuth.instance.authStateChanges(),
+    builder: (context, auth) {
+      if (auth.data == null) return const Login();
+      return FutureBuilder<bool>(
+        future: check(auth.data!),
+        builder: (context, result) {
+          if (!result.hasData) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+          return result.data! ? const Home() : const Scaffold(body: Center(child: Text('Super Admin access only')));
+        },
+      );
+    },
+  );
+}
+
+class Login extends StatefulWidget {
+  const Login({super.key});
+  @override
+  State<Login> createState() => _LoginState();
+}
+class _LoginState extends State<Login> {
+  final phone = TextEditingController();
+  final otp = TextEditingController();
+  String? id;
+  bool sent = false;
+  Future<void> send() async {
+    await FirebaseAuth.instance.verifyPhoneNumber(
+      phoneNumber: phone.text.trim(),
+      verificationCompleted: (credential) async { await FirebaseAuth.instance.signInWithCredential(credential); },
+      verificationFailed: (error) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message ?? error.code))); },
+      codeSent: (verificationId, _) { setState(() { id = verificationId; sent = true; }); },
+      codeAutoRetrievalTimeout: (verificationId) { id = verificationId; },
+    );
+  }
+  Future<void> verify() async {
+    await FirebaseAuth.instance.signInWithCredential(PhoneAuthProvider.credential(verificationId: id!, smsCode: otp.text.trim()));
+  }
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
+      const Text('BookMyFarm Super Admin', style: TextStyle(fontSize: 24, color: maroon)),
+      TextField(controller: phone, decoration: const InputDecoration(labelText: 'Phone (+91...)')),
+      if (sent) TextField(controller: otp, decoration: const InputDecoration(labelText: 'OTP')),
+      ElevatedButton(onPressed: sent ? verify : send, child: Text(sent ? 'Verify OTP' : 'Send OTP')),
+    ]))),
+  );
+}
+
+class Home extends StatelessWidget {
+  const Home({super.key});
+  @override
+  Widget build(BuildContext context) => DefaultTabController(
+    length: 2,
+    child: Scaffold(
+      appBar: AppBar(title: const Text('BookMyFarm Admin'), actions: [IconButton(onPressed: () => FirebaseAuth.instance.signOut(), icon: const Icon(Icons.logout))], bottom: const TabBar(tabs: [Tab(text: 'Farms'), Tab(text: 'Ad banners')])),
+      body: const TabBarView(children: [FarmList(), BannerList()]),
+    ),
+  );
+}
+
+class FarmList extends StatelessWidget {
+  const FarmList({super.key});
+  @override
+  Widget build(BuildContext context) => StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+    stream: FirebaseFirestore.instance.collection('farms').snapshots(),
+    builder: (context, snapshot) {
+      if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+      return ListView(children: snapshot.data!.docs.map((doc) {
+        final data = doc.data();
+        return ListTile(
+          title: Text(data['farmName'] ?? 'Farm'),
+          subtitle: Text('${data['ownerPhone'] ?? ''} • ${data['isApproved'] == true ? 'Approved' : 'Pending'}'),
+          trailing: IconButton(icon: const Icon(Icons.check_circle), onPressed: () => doc.reference.update({'isApproved': true})),
+        );
+      }).toList());
+    },
+  );
+}
+
+class BannerList extends StatelessWidget {
+  const BannerList({super.key});
+  Future<void> add(BuildContext context) async {
+    final name = TextEditingController();
+    final image = TextEditingController();
+    final phone = TextEditingController();
+    final link = TextEditingController();
+    String category = 'Jewellery';
+    String position = 'top';
+    await showDialog<void>(context: context, builder: (dialog) => StatefulBuilder(builder: (dialog, set) => AlertDialog(
+      title: const Text('Add local ad banner'),
+      content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: name, decoration: const InputDecoration(labelText: 'Business name')),
+        TextField(controller: image, decoration: const InputDecoration(labelText: 'Banner image URL')),
+        TextField(controller: phone, decoration: const InputDecoration(labelText: 'WhatsApp / phone')),
+        TextField(controller: link, decoration: const InputDecoration(labelText: 'Website URL')),
+        DropdownButtonFormField<String>(initialValue: category, items: ['Jewellery', 'Saree & Bridal', 'Ladies Wear', 'Catering', 'Decor'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) { if (v != null) set(() { category = v; }); }),
+        DropdownButtonFormField<String>(initialValue: position, items: ['top', 'in_feed'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) { if (v != null) set(() { position = v; }); }),
+      ])),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialog), child: const Text('Cancel')),
+        ElevatedButton(onPressed: () async {
+          if (name.text.trim().isEmpty || image.text.trim().isEmpty) return;
+          await FirebaseFirestore.instance.collection('ad_banners').add({
+            'businessName': name.text.trim(), 'imageUrl': image.text.trim(),
+            'category': category, 'position': position,
+            'whatsappNumber': phone.text.trim(), 'phone': phone.text.trim(),
+            'link': link.text.trim(), 'isActive': true, 'clickCount': 0,
+            'startDate': Timestamp.now(), 'expiryDate': Timestamp.fromDate(DateTime.now().add(const Duration(days: 30))),
+            'createdAt': FieldValue.serverTimestamp(),
+          });
+          if (dialog.mounted) Navigator.pop(dialog);
+        }, child: const Text('Save banner')),
+      ],
+    )));
+  }
+  @override
+  Widget build(BuildContext context) => Column(children: [
+    Align(alignment: Alignment.centerRight, child: TextButton.icon(onPressed: () => add(context), icon: const Icon(Icons.add), label: const Text('Add banner'))),
+    Expanded(child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance.collection('ad_banners').snapshots(),
+      builder: (context, snapshot) {
+        if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+        return ListView(children: snapshot.data!.docs.map((doc) {
+          final data = doc.data();
+          return ListTile(
+            title: Text(data['businessName'] ?? 'Advertiser'),
+            subtitle: Text('${data['category'] ?? ''} • ${data['position'] ?? ''} • Clicks: ${data['clickCount'] ?? 0}'),
+            trailing: PopupMenuButton<String>(
+              onSelected: (value) async {
+                if (value == 'toggle') await doc.reference.update({'isActive': !(data['isActive'] == true)});
+                if (value == 'delete') await doc.reference.delete();
+              },
+              itemBuilder: (context) => const [PopupMenuItem(value: 'toggle', child: Text('Toggle active')), PopupMenuItem(value: 'delete', child: Text('Delete'))],
+            ),
+          );
+        }).toList());
+      },
+    )),
+  ]);
+}
