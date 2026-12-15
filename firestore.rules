@@ -10,11 +10,11 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return signedIn() && userRole() == 'admin';
+      return signedIn() && (userRole() == 'admin' || userRole() == 'super_admin');
     }
 
     function isOwner() {
-      return signedIn() && userRole() == 'owner';
+      return signedIn() && (userRole() == 'owner' || userRole() == 'farm_owner');
     }
 
     match /users/{userId} {
