@@ -1,4 +1,4 @@
-name: Build BookMyFarm 3 Android apps
+name: Build BookMyFarm 3 Android apps # Rebuild after secure owner activation changes
 
 on:
   push:
