@@ -7,7 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:table_calendar/table_calendar.dart';
 
 const maroon=Color(0xFF800020), gold=Color(0xFFD4AF37), ivory=Color(0xFFFAF8F5);
-const firebaseOptions=FirebaseOptions(apiKey:'AIzaSyB_RDSyuL2mZq1OtZW5kAtNuDn28hy-ePY',appId:'1:679906557666:android:4fc36cf3d9f6ac4bc6e8bb',messagingSenderId:'679906557666',projectId:'bookmyfarm-9c4f5',storageBucket:'bookmyfarm-9c4f5.firebasestorage.app');
+const firebaseOptions=FirebaseOptions(apiKey:'AIzaSyB_RDSyuL2mZq1OtZW5kAtNuDn28hy-ePY',appId:'1:679906557666:android:d3c10dc4a72ba54ac6e8bb',messagingSenderId:'679906557666',projectId:'bookmyfarm-9c4f5',storageBucket:'bookmyfarm-9c4f5.firebasestorage.app');
 Future<void> main() async { WidgetsFlutterBinding.ensureInitialized(); await Firebase.initializeApp(options:firebaseOptions); runApp(const OwnerApp()); }
 class OwnerApp extends StatelessWidget { const OwnerApp({super.key}); @override Widget build(BuildContext c)=>MaterialApp(title:'BookMyFarm Owner',debugShowCheckedModeBanner:false,theme:ThemeData(colorScheme:ColorScheme.fromSeed(seedColor:maroon,primary:maroon,secondary:gold),scaffoldBackgroundColor:ivory,useMaterial3:true),home:const Gate()); }
 class Gate extends StatefulWidget {
