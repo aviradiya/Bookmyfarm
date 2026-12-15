@@ -7,7 +7,7 @@ const maroon = Color(0xFF800020);
 const gold = Color(0xFFD4AF37);
 String normalizeOwnerPhone(String raw) { final digits = raw.replaceAll(RegExp('[^0-9]'), ''); if (digits.length == 10) return '+91$digits'; if (digits.length == 12 && digits.startsWith('91')) return '+$digits'; if (raw.trim().startsWith('+') && digits.length >= 10) return '+$digits'; return raw.trim(); }
 
-const options = FirebaseOptions(apiKey: 'AIzaSyB_RDSyuL2mZq1OtZW5kAtNuDn28hy-ePY', appId: '1:679906557666:android:4fc36cf3d9f6ac4bc6e8bb', messagingSenderId: '679906557666', projectId: 'bookmyfarm-9c4f5', storageBucket: 'bookmyfarm-9c4f5.firebasestorage.app');
+const options = FirebaseOptions(apiKey: 'AIzaSyB_RDSyuL2mZq1OtZW5kAtNuDn28hy-ePY', appId: '1:679906557666:android:dbeb2803e228458fc6e8bb', messagingSenderId: '679906557666', projectId: 'bookmyfarm-9c4f5', storageBucket: 'bookmyfarm-9c4f5.firebasestorage.app');
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
