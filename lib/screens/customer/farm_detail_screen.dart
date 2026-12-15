@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:table_calendar/table_calendar.dart';
 
 import '../../constants/app_colors.dart';
 import '../../models/farm_model.dart';
@@ -102,6 +103,23 @@ class FarmDetailScreen extends StatelessWidget {
                         'Parking capacity: ${farm.parkingCapacity}'),
                     _InfoRow(Icons.restaurant_outlined,
                         'Outside catering: ${farm.outsideCateringAllowed ? 'Allowed' : 'Not allowed'}'),
+                    const SizedBox(height: 18),
+                    Text('Availability calendar', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 8),
+                    Card(child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: TableCalendar(
+                        firstDay: DateTime.utc(2020, 1, 1),
+                        lastDay: DateTime.utc(2035, 12, 31),
+                        focusedDay: DateTime.now(),
+                        selectedDayPredicate: (day) => farm.isDateBooked(day),
+                        onDaySelected: (_, __) {},
+                        calendarStyle: const CalendarStyle(
+                          selectedDecoration: BoxDecoration(color: AppColors.royalMaroon, shape: BoxShape.circle),
+                          todayDecoration: BoxDecoration(color: AppColors.royalGold, shape: BoxShape.circle),
+                        ),
+                      ),
+                    )),
                     const SizedBox(height: 20),
                     if (farm.googleMapsLink.isNotEmpty)
                       OutlinedButton.icon(
