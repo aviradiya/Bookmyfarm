@@ -6,6 +6,9 @@ on:
       - main
     paths:
       - .github/workflows/android-build.yml
+      - lib/**
+      - firestore.rules
+      - pubspec.yaml
   workflow_dispatch:
 
 permissions:
