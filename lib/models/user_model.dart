@@ -20,8 +20,8 @@ class UserModel {
   final DateTime? createdAt;
 
   bool get isCustomer => role == 'customer';
-  bool get isOwner => role == 'owner';
-  bool get isAdmin => role == 'admin';
+  bool get isOwner => role == 'owner' || role == 'farm_owner';
+  bool get isAdmin => role == 'admin' || role == 'super_admin';
 
   factory UserModel.fromMap(String uid, Map<String, dynamic> map) {
     final rawDate = map['createdAt'];
