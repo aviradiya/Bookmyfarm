@@ -263,7 +263,7 @@ Future<void> farmDialog(BuildContext context, {QueryDocumentSnapshot<Map<String,
           batch.set(farmRef, p, SetOptions(merge: true));
           final normalizedPhone = normalizeOwnerPhone(ctrls['ownerPhone']!.text);
           final ownerDigits = normalizedPhone.replaceAll(RegExp('[^0-9]'), '');
-          if (ownerDigits.length >= 10) { final ownerRef = db.collection('users').doc('owner_$ownerDigits'); batch.set(ownerRef, {'phone': normalizedPhone, 'role': 'farm_owner', 'updatedAt': FieldValue.serverTimestamp(), if (doc == null) 'createdAt': FieldValue.serverTimestamp()}, SetOptions(merge: true)); }
+          if (ownerDigits.length >= 10) { final ownerRef = db.collection('users').doc('owner_$normalizedPhone'); batch.set(ownerRef, {'phone': normalizedPhone, 'role': 'farm_owner', 'updatedAt': FieldValue.serverTimestamp(), if (doc == null) 'createdAt': FieldValue.serverTimestamp()}, SetOptions(merge: true)); }
           await batch.commit();
           if (dc.mounted) Navigator.pop(dc);
         } catch (e) {
