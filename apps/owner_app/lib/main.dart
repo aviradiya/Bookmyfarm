@@ -43,7 +43,6 @@ class _OwnerAccessGateState extends State<OwnerAccessGate> {
     final intl = national.length == 10 ? '+91$national' : raw;
     if (national.length != 10) return false;
     final db = FirebaseFirestore.instance;
-    final db = FirebaseFirestore.instance;
     final activation = await db.collection('users').doc('owner_$intl').get();
     if (!activation.exists
         || activation.data()?['role'] != 'farm_owner'
