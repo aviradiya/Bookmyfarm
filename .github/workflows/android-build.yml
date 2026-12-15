@@ -9,6 +9,7 @@ on:
       - lib/**
       - firestore.rules
       - firestore.indexes.json
+      - storage.rules
       - android/app/src/main/AndroidManifest.xml
       - pubspec.yaml
   workflow_dispatch:
