@@ -1,13 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import 'constants/app_colors.dart';
 import 'models/user_model.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/customer/customer_home_screen.dart';
-import 'screens/owner/owner_dashboard_screen.dart';
-import 'screens/admin/super_admin_screen.dart';
 import 'services/auth_service.dart';
 import 'firebase_options.dart';
 
@@ -16,6 +15,7 @@ Future<void> main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+  await MobileAds.instance.initialize();
   runApp(const BookMyFarmApp());
 }
 
@@ -90,13 +90,12 @@ class AuthGate extends StatelessWidget {
               );
             }
             if (profile.role == 'customer') return const CustomerHomeScreen();
-            if (profile.role == 'owner' || profile.role == 'farm_owner') {
-              return OwnerDashboardScreen(ownerId: profile.uid);
-            }
-            if (profile.role == 'admin' || profile.role == 'super_admin') {
-              return const SuperAdminScreen();
-            }
-            return RoleLandingScreen(role: profile.role);
+            return _MessageScreen(
+              title: 'Customer app only',
+              message: 'This app is for customers. Please use the Farm Owner or Super Admin app for your account.',
+              actionLabel: 'Sign out',
+              onAction: AuthService.instance.signOut,
+            );
           },
         );
       },
