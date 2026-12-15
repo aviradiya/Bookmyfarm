@@ -1,0 +1,30 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() { return request.auth != null; }
+    function profile() {
+      return firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data;
+    }
+    function isSuperAdmin() {
+      return signedIn() && profile().role == 'super_admin'
+        && request.auth.token.phone_number.matches('.*9723038427$');
+    }
+    function isFarmOwner() {
+      return signedIn() && profile().role == 'farm_owner'
+        && request.auth.token.phone_number != null;
+    }
+    match /ad_banners/{allPaths=**} {
+      allow read: if true;
+      allow write: if isSuperAdmin()
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+    match /farm_photos/{ownerPhone}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isFarmOwner()
+        && request.auth.token.phone_number == ownerPhone
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+  }
+}
