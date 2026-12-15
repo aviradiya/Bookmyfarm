@@ -1,66 +1,75 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() {
-      return request.auth != null;
+    function signedIn() { return request.auth != null; }
+    function profile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
-
-    function userRole() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    function isSuperAdmin() {
+      return signedIn()
+        && profile().role == 'super_admin'
+        && request.auth.token.phone_number.matches('.*9723038427$');
     }
-
-    function isAdmin() {
-      return signedIn() && (userRole() == 'admin' || userRole() == 'super_admin');
+    function isFarmOwner() {
+      return signedIn()
+        && profile().role == 'farm_owner'
+        && request.auth.token.phone_number != null;
     }
-
-    function isOwner() {
-      return signedIn() && (userRole() == 'owner' || userRole() == 'farm_owner');
-    }
+    function currentPhone() { return request.auth.token.phone_number; }
 
     match /users/{userId} {
-      allow read: if signedIn() && (request.auth.uid == userId || isAdmin());
-      allow create: if signedIn()
-        && request.auth.uid == userId
+      allow read: if signedIn() && (request.auth.uid == userId || isSuperAdmin());
+      allow create: if signedIn() && request.auth.uid == userId
         && request.resource.data.role == 'customer';
-      allow update: if signedIn() && (
-        isAdmin()
-        || (request.auth.uid == userId
+      allow update: if isSuperAdmin()
+        || (signedIn() && request.auth.uid == userId
           && request.resource.data.role == resource.data.role
           && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['name', 'email', 'phone', 'photoUrl', 'updatedAt']))
-      );
-      allow delete: if isAdmin();
+            .hasOnly(['name', 'email', 'phone', 'photoUrl', 'updatedAt']));
+      allow delete: if isSuperAdmin();
     }
 
     match /farms/{farmId} {
-      allow read: if isAdmin()
-        || (signedIn() && isOwner() && resource.data.ownerId == request.auth.uid)
-        || (resource.data.isApproved == true
-          && resource.data.subscriptionEndDate is timestamp
-          && resource.data.subscriptionEndDate > request.time);
+      allow read: if isSuperAdmin()
+        || (isFarmOwner() && resource.data.ownerPhone == currentPhone())
+        || resource.data.isApproved == true;
 
-      allow create: if signedIn()
-        && isOwner()
-        && request.resource.data.ownerId == request.auth.uid
-        && request.resource.data.isApproved == false
-        && request.resource.data.subscriptionEndDate == null;
+      allow create: if isFarmOwner()
+        && request.resource.data.ownerPhone == currentPhone()
+        && request.resource.data.isApproved == false;
 
-      allow update: if isAdmin()
-        || (signedIn()
-          && isOwner()
-          && resource.data.ownerId == request.auth.uid
-          && request.resource.data.ownerId == resource.data.ownerId
+      allow update: if isSuperAdmin()
+        || (isFarmOwner()
+          && resource.data.ownerPhone == currentPhone()
+          && request.resource.data.ownerPhone == currentPhone()
           && request.resource.data.isApproved == resource.data.isApproved
-          && request.resource.data.subscriptionEndDate == resource.data.subscriptionEndDate
           && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly([
               'farmName', 'description', 'area', 'address', 'ownerName',
-              'ownerPhone', 'whatsappNumber', 'photos', 'guestCapacity',
-              'acRooms', 'parkingCapacity', 'outsideCateringAllowed',
-              'googleMapsLink', 'youtubeVideoLink', 'bookedDates'
+              'ownerPhone', 'whatsappNumber', 'photos', 'rent',
+              'guestCapacity', 'acRooms', 'parkingCapacity',
+              'outsideCateringAllowed', 'amenities', 'googleMapsLink',
+              'youtubeVideoLink', 'bookedDates', 'updatedAt'
             ]));
-      allow delete: if isAdmin()
-        || (signedIn() && isOwner() && resource.data.ownerId == request.auth.uid);
+      allow delete: if isSuperAdmin()
+        || (isFarmOwner() && resource.data.ownerPhone == currentPhone());
+    }
+
+    match /ad_banners/{bannerId} {
+      allow read: if isSuperAdmin() || (
+        resource.data.isActive == true
+        && resource.data.startDate is timestamp
+        && resource.data.startDate <= request.time
+        && resource.data.expiryDate is timestamp
+        && resource.data.expiryDate > request.time
+      );
+      allow create, delete: if isSuperAdmin();
+      allow update: if isSuperAdmin()
+        || (signedIn()
+          && resource.data.isActive == true
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['clickCount', 'lastClickedAt'])
+          && request.resource.data.clickCount == resource.data.clickCount + 1);
     }
   }
 }
