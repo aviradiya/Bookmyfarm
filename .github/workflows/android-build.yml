@@ -53,8 +53,8 @@ jobs:
       - name: Analyze Dart code
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
-      - name: Build debug APK
-        run: flutter build apk --debug
+      - name: Build ARM64 debug APK
+        run: flutter build apk --debug --target-platform android-arm64
 
       - name: Save generated Android scaffold
         continue-on-error: true
@@ -69,10 +69,10 @@ jobs:
             echo "Android scaffold already committed."
           fi
 
-      - name: Upload debug APK
+      - name: Upload ARM64 debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: bookmyfarm-debug-apk
+          name: bookmyfarm-arm64-debug-apk
           path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
           retention-days: 7
